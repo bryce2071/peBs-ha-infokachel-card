@@ -41,3 +41,13 @@
 - Ohne ✕ bleiben Datum und Uhrzeit, Haken, Schieber und Dateiauswahl, schreibgeschützte Felder und Felder mit
   `data-pebs-x="aus"` – für Felder mit eigenem Knopf zum Leeren (hier keins).
 - Keine Erklärung in der Karte (Anzeige-Karte); beschrieben in der README, Abschnitt „✕ zum Leeren“.
+
+## Veröffentlichung: Lizenz, Haftungsausschluss, keine echten Daten
+
+Das Repo ist öffentlich. Seit 6.12.2026 gilt (so für alle peBs-Repos festgelegt):
+
+- Lizenz MIT (Datei `LICENSE`). Die README endet mit dem Abschnitt „Haftungsausschluss“ (privates Hobbyprojekt,
+  kostenlos und ohne Gewähr, Nutzung auf eigene Gefahr, darunter eine englische Zeile) – beim Überarbeiten der
+  README stehen lassen.
+- Tests, Beispiele und Kommentare nur mit erfundenen Namen und Orten (z. B. „Musterstadt“): keine echten Namen,
+  Adressen, Koordinaten, Kennzeichen, Vertrags- oder Versichertennummern, Zugangsdaten oder Messwerte.
