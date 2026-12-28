@@ -17,7 +17,7 @@ card with titled rows – everything in the visual editor. German user interface
 
 ## Installation
 
-1. **Einstellungen → Marketplace → Über Link hinzufügen** und `https://github.com/bryce2071/peBs-info-kachel`
+1. **Einstellungen → Marketplace → Über Link hinzufügen** und `https://github.com/bryce2071/peBs-ha-infokachel-card`
    eintragen (Typ *Dashboard*), dann **peBs Info-Kachel** herunterladen. Die Ressource trägt der Marketplace
    selbst ein.
 2. Browser bzw. App einmal neu laden. Danach stehen „peBs Info-Kachel“ und „peBs Info-Kachel-Container“ in der

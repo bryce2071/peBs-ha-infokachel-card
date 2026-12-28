@@ -19,10 +19,10 @@
  * Container: Titel bzw. Überschrift wahlweise links als erstes Feld der Reihe; Reihen automatisch sortieren
  * (z. B. nächster Termin zuerst).
  *
- * Quelle: https://github.com/bryce2071/peBs-info-kachel (MIT-Lizenz)
+ * Quelle: https://github.com/bryce2071/peBs-ha-infokachel-card (MIT-Lizenz)
  */
 
-const IK_VERSION = "1.4.3";
+const IK_VERSION = "1.4.4";
 const NB = String.fromCharCode(160); // geschütztes Leerzeichen
 const WT = ["So", "Mo", "Di", "Mi", "Do", "Fr", "Sa"];
 const ZUSTAND = "@zustand";
