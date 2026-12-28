@@ -22,7 +22,7 @@
  * Quelle: https://github.com/bryce2071/peBs-ha-infokachel-card (MIT-Lizenz)
  */
 
-const IK_VERSION = "1.4.4";
+const IK_VERSION = "1.5.0";
 const NB = String.fromCharCode(160); // geschütztes Leerzeichen
 const WT = ["So", "Mo", "Di", "Mi", "Do", "Fr", "Sa"];
 const ZUSTAND = "@zustand";
@@ -367,6 +367,32 @@ function optionen(hass, x, tz) {
   return { format: x.format, nachkommastellen: x.nachkommastellen, einheit: x.einheit, tz, sprache: (hass && hass.locale && hass.locale.language) || "de" };
 }
 
+// Trendpfeil neben dem Hauptwert: Drehung (Grad, 0 = nach rechts), Stufe 0 gleich, 1 langsam, 2 schnell, 3 sehr schnell
+const TREND_PFEILE = {
+  "\u2192": [0, 0], "\u2197": [-45, 1], "\u2191": [-90, 2], "\u21C8": [-90, 3], "\u2198": [45, 1], "\u2193": [90, 2], "\u21CA": [90, 3],
+};
+const TREND_FARBEN = ["var(--success-color, #43a047)", "#ef7d00", "var(--error-color, #db4437)", "var(--error-color, #db4437)"];
+
+/** Drehung, Stufe und Farbe zu einem Pfeilzeichen (→ ↗ ↑ ⇈ ↘ ↓ ⇊) oder null. */
+export function trendAus(wert) {
+  const z = String(wert ?? "").replace(/[\uFE0E\uFE0F]/g, "").trim();
+  if (!Object.prototype.hasOwnProperty.call(TREND_PFEILE, z)) return null;
+  const [grad, stufe] = TREND_PFEILE[z];
+  return { grad, stufe, farbe: TREND_FARBEN[stufe] };
+}
+
+function trendHtml(cfg, hass) {
+  const t = cfg.trend;
+  if (!t || !(t.attribut || t.entity)) return "";
+  const p = trendAus(wertHolen(hass, t.entity || cfg.entity, t.attribut).wert);
+  if (!p) return "";
+  const text = ["gleichbleibend", "ändert sich", "ändert sich schnell", "ändert sich sehr schnell"][p.stufe];
+  const name = p.stufe === 0 ? text : text.replace("ändert sich", p.grad < 0 ? "steigt" : "fällt");
+  // selbst gezeichnet: Pfeilzeichen sehen je nach Gerät verschieden aus (am Handy teils als Emoji)
+  const pfade = p.stufe === 3 ? "M3 6.2h17M15.8 2l4.2 4.2-4.2 4.2M3 17.8h17M15.8 13.6l4.2 4.2-4.2 4.2" : "M3 12h17M12.5 4.5L20 12l-7.5 7.5";
+  return `<span class="trend" role="img" aria-label="${name}" title="${name}" style="color:${p.farbe}"><svg viewBox="0 0 24 24" style="transform:rotate(${p.grad}deg)"><path d="${pfade}"/></svg></span>`;
+}
+
 /** HTML einer Kachel (ohne Rahmen). innen = Kachel im Container (grauer Hintergrund).
  *  vorgaben (aus dem Container): hintergrund = Hintergrund aller Kacheln, ampel_stil = Darstellung der Ampel. */
 export function kachelHtml(cfg, hass, jetzt = Date.now(), innen = false, index = 0, reihe = 0, vorgaben = {}) {
@@ -400,7 +426,7 @@ export function kachelHtml(cfg, hass, jetzt = Date.now(), innen = false, index =
     + (kontrast ? " kontrast" : "") + (klickbar ? " klickbar" : "");
   return `<div class="ik${klassen}" data-r="${reihe}" data-i="${index}"${stil ? ` style="${stil}"` : ""}${klickbar ? ` role="button" tabindex="0"` : ""}>
   <div class="kopf"><ha-icon icon="${esc(standardIcon(hass, cfg))}"></ha-icon><span class="titel">${esc(standardTitel(hass, cfg))}</span></div>
-  ${cfg.entity ? `<div class="haupt${px ? " fest" : " auto"}"${px ? ` style="font-size:${px}px"` : ""}><span class="wert">${esc(fehlt ? "?" : hw.text)}</span>${hw.einheit && !fehlt ? `<span class="einheit">${esc(hw.einheit)}</span>` : ""}</div>` : ""}
+  ${cfg.entity ? `<div class="haupt${px ? " fest" : " auto"}"${px ? ` style="font-size:${px}px"` : ""}><span class="wert">${esc(fehlt ? "?" : hw.text)}</span>${hw.einheit && !fehlt ? `<span class="einheit">${esc(hw.einheit)}</span>` : ""}${fehlt || hw.leer ? "" : trendHtml(cfg, hass)}</div>` : ""}
   ${zeilen ? `<div class="zeilen">${zeilen}</div>` : ""}
   ${fehlt ? `<div class="zl warn">Entität ${esc(cfg.entity)} fehlt</div>` : ""}
 </div>`;
@@ -532,6 +558,9 @@ const KACHEL_CSS = `
 .haupt.auto { font-size: 1.6em; }
 .wert { font-weight: 600; overflow: hidden; text-overflow: ellipsis; }
 .einheit { font-size: .55em; color: var(--secondary-text-color); font-weight: 400; flex: none; }
+.trend { flex: none; align-self: center; display: inline-flex; margin-left: 2px; }
+.trend svg { width: 1.2em; height: 1.2em; margin: -.1em 0; fill: none; stroke: currentColor; stroke-width: 3.4; stroke-linecap: round; stroke-linejoin: round; }
+.ik.voll.farbig .trend { color: var(--primary-text-color) !important; }
 .zeilen { display: flex; flex-direction: column; gap: 1px; margin-top: 3px; min-width: 0; }
 .zl { font-size: .76em; color: var(--secondary-text-color); line-height: 1.3; overflow: hidden; overflow-wrap: anywhere;
   display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; }
@@ -625,6 +654,7 @@ function relevanteEntitaeten(cfgs) {
     if (c.entity) s.add(c.entity);
     for (const z of c.zeilen || []) if (z.entity) s.add(z.entity);
     if (c.ampel && c.ampel.entity) s.add(c.ampel.entity);
+    if (c.trend && c.trend.entity) s.add(c.trend.entity);
   }
   return [...s];
 }
@@ -1815,7 +1845,7 @@ if (typeof HTMLElement !== "undefined" && typeof customElements !== "undefined")
 
   const LABEL = {
     titel: "Titel", icon: "Icon", entity: "Entität", attribut: "Wert", format: "Format", nachkommastellen: "Nachkommastellen",
-    einheit: "Einheit", schrift_modus: "Schriftgröße", schrift_px: "Größe (px)", label: "Beschriftung", text: "fester Text",
+    einheit: "Einheit", schrift_modus: "Schriftgröße", schrift_px: "Größe (px)", trend_attribut: "Trendpfeil neben der Zahl", label: "Beschriftung", text: "fester Text",
     modus: "Ampel", grund: "Grundfarbe", ab: "ab", farbe: "Farbe", wert: "Zustand", sonst: "sonst", aktion: "Beim Antippen",
     pfad: "Seite oder Adresse", spalten: "Spalten", breite: "Breite in der Reihe", min_breite: "Mindestbreite je Kachel (px)",
   };
@@ -1824,6 +1854,7 @@ if (typeof HTMLElement !== "undefined" && typeof customElements !== "undefined")
     icon: "leer = Icon der Entität",
     einheit: "leer = automatisch",
     nachkommastellen: "leer = automatisch",
+    trend_attribut: "Attribut mit → ↗ ↑ ⇈ ↘ ↓ ⇊ – grün gleichbleibend, orange langsam, rot schnell (doppelt = sehr schnell)",
     pfad: "z. B. /dashboard-diabetes/diabetes oder https://…",
     spalten: "automatisch = so viele, wie nebeneinander passen",
   };
@@ -2426,7 +2457,9 @@ h3:first-child { margin-top: 2px; }
       this._formen.haupt = formular(this._hass, this._hauptSchema(), {}, (v) => {
         const neu = { ...this._cfg, entity: v.entity, attribut: v.attribut && v.attribut !== ZUSTAND ? v.attribut : undefined, format: v.format === "auto" ? undefined : v.format,
           nachkommastellen: v.nachkommastellen, einheit: v.einheit,
-          schrift: v.schrift_modus === "px" ? Number(v.schrift_px) || 28 : undefined };
+          schrift: v.schrift_modus === "px" ? Number(v.schrift_px) || 28 : undefined,
+          trend: v.trend_attribut && v.trend_attribut !== ZUSTAND ? { ...(this._cfg.trend || {}), attribut: v.trend_attribut }
+            : this._cfg.trend && this._cfg.trend.entity && !this._cfg.trend.attribut ? this._cfg.trend : undefined };
         const entWechsel = (v.entity || "") !== (this._cfg.entity || "");
         if (entWechsel) neu.attribut = undefined;
         this._aendern(neu, entWechsel);
@@ -2538,6 +2571,8 @@ h3:first-child { margin-top: 2px; }
         ] },
       ];
       if (c.schrift && c.schrift !== "auto") s.push({ name: "schrift_px", selector: { number: { min: 10, max: 96, step: 1, mode: "slider" } } });
+      const tr = c.trend || {};
+      s.push({ name: "trend_attribut", selector: { select: { options: attributOptionen(this._hass, tr.entity || c.entity, tr.attribut, "kein Pfeil"), mode: "dropdown", custom_value: true } } });
       return s;
     }
 
@@ -2570,6 +2605,7 @@ h3:first-child { margin-top: 2px; }
       setzeDaten(this._formen.haupt, {
         entity: c.entity || "", attribut: c.attribut || ZUSTAND, format: c.format || "auto", einheit: c.einheit ?? "",
         nachkommastellen: c.nachkommastellen ?? undefined, schrift_modus: c.schrift && c.schrift !== "auto" ? "px" : "auto", schrift_px: Number(c.schrift) || 28,
+        trend_attribut: (c.trend && c.trend.attribut) || ZUSTAND,
       });
       setzeSchema(this._formen.ampel, this._ampelSchema());
       setzeDaten(this._formen.ampel, { modus: a.modus || "aus", entity: a.entity || "", attribut: a.attribut || ZUSTAND,

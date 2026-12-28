@@ -11,6 +11,14 @@
 - Ohne neue Nummer gibt es kein Release, und der Marketplace in Home Assistant bietet kein Update an; die Action schlägt dann fehl. Tags und Releases nicht von Hand anlegen oder verschieben.
 - In Home Assistant installieren: warten, bis GitHub das Release in der Liste zeigt (`gh api repos/bryce2071/peBs-ha-infokachel-card/releases --jq '.[0].tag_name'` ergibt `x.y.z`; das dauert manchmal einige Minuten, vorher sieht es der Marketplace nicht), dann im Marketplace `update_information` und `download` für dieses Repo, danach die App bzw. den Browser neu laden.
 
+## Trendpfeil (ab 1.5.0)
+
+- Wunsch des Nutzers (28.12.2026): Pfeil so groß wie die Zahl, daneben, farbig nach Tempo. Option `trend`
+  (`attribut`, optional `entity`), Zeichnung in `trendHtml`, Drehung/Stufe/Farbe in `trendAus`; als SVG, weil
+  Pfeilzeichen am Handy teils als Emoji erscheinen. Unbekannter Pfeil oder leerer Wert → kein Pfeil. Bei Ampel
+  „ganze Kachel (kräftig)“ nimmt der Pfeil die Schriftfarbe.
+- Im Einsatz: Kachel „PitsBZ“ (Attribut `pfeil` von peBs YourLoops; ↗/↘ über 1, ↑/↓ über 2, ⇈/⇊ über 3 mg/dL je Minute).
+
 ## Position halten (gemeinsamer Baustein)
 
 - `PebsPosition` steht vor den übrigen gemeinsamen Bausteinen und ist in allen peBs-Karten gleich (zuletzt aus peBs

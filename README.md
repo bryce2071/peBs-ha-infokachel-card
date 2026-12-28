@@ -31,6 +31,9 @@ card with titled rows – everything in the visual editor. German user interface
 - **Format:** automatisch, Zahl, Text, Datum (heute, morgen, Mo 21.12.), Datum und Uhrzeit, Uhrzeit,
   relativ („in 3 T 4 h“, „vor 5 min“), Tage bis dahin. Einheit und Nachkommastellen (leer = wie die
   Entität). Schrift **automatisch** (so groß wie möglich, ohne abzuschneiden) oder **fest** in px.
+- **Trendpfeil:** steht so groß wie die Zahl rechts daneben, wenn ein Attribut einen der Pfeile → ↗ ↑ ⇈ ↘ ↓ ⇊
+  enthält (im Editor unter „Trendpfeil neben der Zahl“). Grün = gleichbleibend, orange = steigt/fällt, rot =
+  schnell, roter Doppelpfeil = sehr schnell. Fehlt der Pfeil oder der Wert, erscheint nichts.
 - **Zeilen:** beliebig viele, je Zeile eine Beschriftung und ein Zustand oder Attribut dieser oder einer
   anderen Entität – mit eigenem Format oder als fester Text.
 - **Ampel:** nach Grenzen (Grundfarbe plus „ab Wert → Farbe“; bei Datum und Uhrzeit zählen
@@ -124,7 +127,7 @@ reihen:
 ## YAML-Felder
 
 - **Kachel:** `titel`, `icon`, `entity`, `attribut`, `format` (`auto`, `zahl`, `text`, `datum`,
-  `datum_zeit`, `zeit`, `relativ`, `tage`), `einheit`, `nachkommastellen`, `schrift` (px), `zeilen`
+  `datum_zeit`, `zeit`, `relativ`, `tage`), `einheit`, `nachkommastellen`, `schrift` (px), `trend` (`attribut`, `entity`), `zeilen`
   (`label`, `entity`, `attribut`, `format`, `einheit`, `nachkommastellen`, `text`), `ampel` (`modus`:
   `grenzen` oder `zustaende`, `entity`, `attribut`, `grund`, `grenzen` mit `ab` und `farbe`, `zustaende`
   mit `wert` und `farbe`, `sonst`, `stil`: `streifen`, `voll` oder `leicht`), `hintergrund`, `aktion`
