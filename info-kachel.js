@@ -22,7 +22,7 @@
  * Quelle: https://github.com/bryce2071/peBs-ha-infokachel-card (MIT-Lizenz)
  */
 
-const IK_VERSION = "1.5.0";
+const IK_VERSION = "1.6.0";
 const NB = String.fromCharCode(160); // geschütztes Leerzeichen
 const WT = ["So", "Mo", "Di", "Mi", "Do", "Fr", "Sa"];
 const ZUSTAND = "@zustand";
@@ -371,11 +371,17 @@ function optionen(hass, x, tz) {
 const TREND_PFEILE = {
   "\u2192": [0, 0], "\u2197": [-45, 1], "\u2191": [-90, 2], "\u21C8": [-90, 3], "\u2198": [45, 1], "\u2193": [90, 2], "\u21CA": [90, 3],
 };
+// Nightscout/xDrip nennen die Richtung beim Namen (Attribut „direction“) – seit 1.6.0 gilt das wie ein Pfeilzeichen
+const TREND_NAMEN = {
+  flat: "\u2192", fortyfiveup: "\u2197", fortyfivedown: "\u2198", singleup: "\u2191", singledown: "\u2193", doubleup: "\u21C8", doubledown: "\u21CA",
+};
 const TREND_FARBEN = ["var(--success-color, #43a047)", "#ef7d00", "var(--error-color, #db4437)", "var(--error-color, #db4437)"];
 
-/** Drehung, Stufe und Farbe zu einem Pfeilzeichen (→ ↗ ↑ ⇈ ↘ ↓ ⇊) oder null. */
+/** Drehung, Stufe und Farbe zu einem Pfeilzeichen (→ ↗ ↑ ⇈ ↘ ↓ ⇊) oder einem Richtungsnamen (Flat, FortyFiveUp …), sonst null. */
 export function trendAus(wert) {
-  const z = String(wert ?? "").replace(/[\uFE0E\uFE0F]/g, "").trim();
+  let z = String(wert ?? "").replace(/[\uFE0E\uFE0F]/g, "").trim();
+  const name = z.toLowerCase().replace(/[^a-z]/g, "");
+  if (Object.prototype.hasOwnProperty.call(TREND_NAMEN, name)) z = TREND_NAMEN[name];
   if (!Object.prototype.hasOwnProperty.call(TREND_PFEILE, z)) return null;
   const [grad, stufe] = TREND_PFEILE[z];
   return { grad, stufe, farbe: TREND_FARBEN[stufe] };
@@ -421,7 +427,7 @@ export function kachelHtml(cfg, hass, jetzt = Date.now(), innen = false, index =
   const fehlt = cfg.entity && haupt.fehlt;
   const breite = innen && Number(cfg.breite) > 1 ? Math.min(6, Math.round(Number(cfg.breite))) : 0;
   const klickbar = cfg.aktion !== "keine" && (cfg.aktion === "seite" ? !!cfg.pfad : !!cfg.entity);
-  const stil = (farbe ? `--ik-farbe:${farbe};` : "") + (hg ? `--ik-hg:${hg};` : "") + (breite ? `grid-column:span ${breite};` : "");
+  const stil = (farbe ? `--ik-farbe:${farbe};` : "") + (hg ? `--ik-hg:${hg};` : "") + (innen && cfg.rechts ? `grid-column:${breite ? `span ${breite}` : "auto"} / -1;` : breite ? `grid-column:span ${breite};` : "");
   const klassen = (innen ? " innen" : "") + (farbe ? " farbig" : "") + (farbe && astil !== "streifen" ? " " + astil : "") + (hg ? " hg" : "")
     + (kontrast ? " kontrast" : "") + (klickbar ? " klickbar" : "");
   return `<div class="ik${klassen}" data-r="${reihe}" data-i="${index}"${stil ? ` style="${stil}"` : ""}${klickbar ? ` role="button" tabindex="0"` : ""}>
@@ -1820,7 +1826,9 @@ if (typeof HTMLElement !== "undefined" && typeof customElements !== "undefined")
         const links = !!r.titel_links && !!(r.titel || r.icon);
         const kopf = (r.titel || r.icon) && !links ? `<div class="reihen-kopf">${r.icon ? `<ha-icon icon="${esc(r.icon)}"></ha-icon>` : ""}<span>${esc(r.titel || "")}</span></div>` : "";
         const vorn = (titelLinks && ri === 0 ? zelle("karte", c.titel, c.icon) : "") + (links ? zelle("reihe", r.titel, r.icon) : "");
-        const kacheln = sortierteIndizes(r.kacheln, r.sortierung, this._hass, jetzt).map((i) => kachelHtml(r.kacheln[i], this._hass, jetzt, true, i, ri, vorgaben)).join("");
+        // Kacheln mit „rechts“ stehen in der letzten Spalte der Reihe – sie kommen zuletzt, sonst rutscht die Reihe um
+        const folge = sortierteIndizes(r.kacheln, r.sortierung, this._hass, jetzt);
+        const kacheln = [...folge.filter((i) => !r.kacheln[i].rechts), ...folge.filter((i) => r.kacheln[i].rechts)].map((i) => kachelHtml(r.kacheln[i], this._hass, jetzt, true, i, ri, vorgaben)).join("");
         return `<div class="reihe">${kopf}<div class="raster${klasse}" style="${stil}">${vorn}${kacheln || `<div class="leer">keine Kacheln</div>`}</div></div>`;
       }).join("");
       const titel = c.titel && !titelLinks ? `<div class="karten-titel">${c.icon ? `<ha-icon icon="${esc(c.icon)}"></ha-icon>` : ""}<span>${esc(c.titel)}</span></div>` : "";
@@ -1847,14 +1855,15 @@ if (typeof HTMLElement !== "undefined" && typeof customElements !== "undefined")
     titel: "Titel", icon: "Icon", entity: "Entität", attribut: "Wert", format: "Format", nachkommastellen: "Nachkommastellen",
     einheit: "Einheit", schrift_modus: "Schriftgröße", schrift_px: "Größe (px)", trend_attribut: "Trendpfeil neben der Zahl", label: "Beschriftung", text: "fester Text",
     modus: "Ampel", grund: "Grundfarbe", ab: "ab", farbe: "Farbe", wert: "Zustand", sonst: "sonst", aktion: "Beim Antippen",
-    pfad: "Seite oder Adresse", spalten: "Spalten", breite: "Breite in der Reihe", min_breite: "Mindestbreite je Kachel (px)",
+    pfad: "Seite oder Adresse", spalten: "Spalten", breite: "Breite in der Reihe", rechts: "Ganz rechts in der Reihe (abgesetzt)", min_breite: "Mindestbreite je Kachel (px)",
   };
   const HILFE = {
     titel: "leer = Name der Entität",
     icon: "leer = Icon der Entität",
     einheit: "leer = automatisch",
     nachkommastellen: "leer = automatisch",
-    trend_attribut: "Attribut mit → ↗ ↑ ⇈ ↘ ↓ ⇊ – grün gleichbleibend, orange langsam, rot schnell (doppelt = sehr schnell)",
+    trend_attribut: "Attribut mit → ↗ ↑ ⇈ ↘ ↓ ⇊ oder einem Richtungsnamen (Flat, FortyFiveUp, SingleDown …) – grün gleichbleibend, orange langsam, rot schnell (doppelt = sehr schnell)",
+    rechts: "Die Kachel steht in der letzten Spalte der Reihe, getrennt von den übrigen – z. B. für einen Wert, der nicht zur Gruppe gehört. Ist die Reihe voll, steht sie einfach am Ende.",
     pfad: "z. B. /dashboard-diabetes/diabetes oder https://…",
     spalten: "automatisch = so viele, wie nebeneinander passen",
   };
@@ -2444,7 +2453,8 @@ h3:first-child { margin-top: 2px; }
       // Kopfzeile
       h("Kopfzeile");
       this._formen.kopf = formular(this._hass, this._kopfSchema(), {}, (v) => this._aendern({ ...this._cfg, titel: v.titel, icon: v.icon,
-        breite: this._eingebettet && v.breite && v.breite !== "1" ? Number(v.breite) : undefined }));
+        breite: this._eingebettet && v.breite && v.breite !== "1" ? Number(v.breite) : undefined,
+        rechts: this._eingebettet && v.rechts ? true : undefined }));
       this._formen.kopf.dataset.form = "kopf";
       ed.appendChild(this._formen.kopf);
       this._fwHg = farbwahl(this._hass, "Hintergrund der Kachel", this._eingebettet ? "wie im Container eingestellt" : "Standard",
@@ -2552,6 +2562,7 @@ h3:first-child { margin-top: 2px; }
       const s = [{ type: "grid", name: "", schema: [{ name: "titel", selector: { text: {} } }, { name: "icon", selector: { icon: {} } }] }];
       if (this._eingebettet) {
         s.push({ name: "breite", selector: { select: { options: [1, 2, 3, 4].map((n) => ({ value: String(n), label: n === 1 ? "1 Spalte" : `${n} Spalten` })), mode: "dropdown" } } });
+        s.push({ name: "rechts", selector: { boolean: {} } });
       }
       return s;
     }
@@ -2600,7 +2611,7 @@ h3:first-child { margin-top: 2px; }
       const a = c.ampel || {};
       if (!this._formen.kopf) return;
       setzeSchema(this._formen.kopf, this._kopfSchema());
-      setzeDaten(this._formen.kopf, { titel: c.titel || "", icon: c.icon || "", breite: c.breite ? String(c.breite) : "1" });
+      setzeDaten(this._formen.kopf, { titel: c.titel || "", icon: c.icon || "", breite: c.breite ? String(c.breite) : "1", rechts: !!c.rechts });
       setzeSchema(this._formen.haupt, this._hauptSchema());
       setzeDaten(this._formen.haupt, {
         entity: c.entity || "", attribut: c.attribut || ZUSTAND, format: c.format || "auto", einheit: c.einheit ?? "",

@@ -19,6 +19,18 @@
   „ganze Kachel (kräftig)“ nimmt der Pfeil die Schriftfarbe.
 - Im Einsatz: Kachel „PitsBZ“ (Attribut `pfeil` von peBs YourLoops; ↗/↘ über 1, ↑/↓ über 2, ⇈/⇊ über 3 mg/dL je Minute).
 
+## Kachel ganz rechts und Richtungsnamen (ab 1.6.0)
+
+- Wunsch des Nutzers (31.12.2026): Der Blutzucker einer zweiten Person soll in derselben Reihe stehen wie die
+  eigenen Werte, aber rechts außen und sichtbar abgesetzt, im selben Aussehen wie die erste Kachel.
+- `rechts: true` an einer Kachel im Container (Editor: Schalter „Ganz rechts in der Reihe (abgesetzt)“ im Kopf der
+  Kachel): `grid-column: auto / -1` (mit `breite`: `span N / -1`) in `kachelHtml`. `_inhalt()` gibt solche Kacheln
+  zuletzt aus, sonst verschiebt die automatische Anordnung des Rasters die übrigen. Ist die letzte Spalte belegt
+  oder die Reihe umgebrochen, landet die Kachel in der letzten Spalte der nächsten Zeile.
+- `trendAus()` versteht zusätzlich die Richtungsnamen von Nightscout/xDrip (`TREND_NAMEN`, Groß-/Kleinschreibung
+  egal); alles andere (`NONE`, `NOT COMPUTABLE`) ergibt weiter keinen Pfeil.
+- Test im Browser (1500, 900, 420 px) mit sieben Kacheln, die siebte `rechts`.
+
 ## Position halten (gemeinsamer Baustein)
 
 - `PebsPosition` steht vor den übrigen gemeinsamen Bausteinen und ist in allen peBs-Karten gleich (zuletzt aus peBs

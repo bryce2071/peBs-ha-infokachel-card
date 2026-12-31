@@ -33,7 +33,12 @@ card with titled rows – everything in the visual editor. German user interface
   Entität). Schrift **automatisch** (so groß wie möglich, ohne abzuschneiden) oder **fest** in px.
 - **Trendpfeil:** steht so groß wie die Zahl rechts daneben, wenn ein Attribut einen der Pfeile → ↗ ↑ ⇈ ↘ ↓ ⇊
   enthält (im Editor unter „Trendpfeil neben der Zahl“). Grün = gleichbleibend, orange = steigt/fällt, rot =
-  schnell, roter Doppelpfeil = sehr schnell. Fehlt der Pfeil oder der Wert, erscheint nichts.
+  schnell, roter Doppelpfeil = sehr schnell. Fehlt der Pfeil oder der Wert, erscheint nichts. Seit 1.6.0 gelten
+  auch die Richtungsnamen von Nightscout und xDrip (Attribut `direction`: `Flat`, `FortyFiveUp`, `FortyFiveDown`,
+  `SingleUp`, `SingleDown`, `DoubleUp`, `DoubleDown`).
+- **Ganz rechts (im Container, seit 1.6.0):** Eine Kachel mit „Ganz rechts in der Reihe (abgesetzt)“ steht in der
+  letzten Spalte der Reihe, getrennt von den übrigen – für einen Wert, der nicht zur Gruppe gehört. Ist die Reihe
+  voll oder der Bildschirm schmal, steht sie am Ende.
 - **Zeilen:** beliebig viele, je Zeile eine Beschriftung und ein Zustand oder Attribut dieser oder einer
   anderen Entität – mit eigenem Format oder als fester Text.
 - **Ampel:** nach Grenzen (Grundfarbe plus „ab Wert → Farbe“; bei Datum und Uhrzeit zählen
@@ -131,7 +136,7 @@ reihen:
   (`label`, `entity`, `attribut`, `format`, `einheit`, `nachkommastellen`, `text`), `ampel` (`modus`:
   `grenzen` oder `zustaende`, `entity`, `attribut`, `grund`, `grenzen` mit `ab` und `farbe`, `zustaende`
   mit `wert` und `farbe`, `sonst`, `stil`: `streifen`, `voll` oder `leicht`), `hintergrund`, `aktion`
-  (`mehr`, `seite`, `keine`), `pfad`, `breite` (nur im Container).
+  (`mehr`, `seite`, `keine`), `pfad`, `breite` und `rechts` (nur im Container).
 - **Container:** `titel`, `icon`, `titel_links`, `hintergrund`, `kachel_hintergrund`, `ampel_stil`
   (`streifen`, `voll`, `leicht`), `spalten`, `min_breite`, `min_hoehe`, `strecken`, `reihen` (`titel`,
   `icon`, `titel_links`, `sortierung`: `keine`, `wert_auf`, `wert_ab`, `ampel_auf`, `ampel_ab`, `titel`;
